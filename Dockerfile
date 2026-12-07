@@ -22,4 +22,4 @@ ENV NODE_ENV=production \
 
 EXPOSE 8787
 
-CMD ["./docker-entrypoint.sh"]
+CMD ["/bin/sh", "./docker-entrypoint.sh"]

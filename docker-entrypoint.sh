@@ -1,6 +1,9 @@
+#!/bin/sh
 # Boots the Capy Dock CLI as this container's device identity, then the proxy.
-# Everything that must survive a redeploy lives on $DATA_DIR (mount a volume there).
-set -euo pipefail
+#
+# POSIX sh on purpose: some hosts run this file with /bin/sh even when a bash shebang is present, and dash rejects
+# bash-only options such as `set -o pipefail`.
+set -eu
 
 DATA_DIR="${DATA_DIR:-/data}"
 WORK_DIR="${CAPY_WORK_DIR:-$DATA_DIR/work}"
@@ -10,27 +13,38 @@ mkdir -p "$DATA_DIR" "$WORK_DIR"
 
 # Dock keeps its identity in $HOME/.capy, so HOME has to be the volume.
 if [ "$HOME" != "$DATA_DIR" ]; then
-  export HOME="$DATA_DIR"
+  HOME="$DATA_DIR"
+  export HOME
 fi
-export PATH="$HOME/.capy/bin:$PATH"
+PATH="$HOME/.capy/bin:$PATH"
+export PATH
 
-export HOST="${HOST:-0.0.0.0}"
-export ACCOUNTS_FILE="${ACCOUNTS_FILE:-$DATA_DIR/account.json}"
-export CAPY_DEVICE_KIND="${CAPY_DEVICE_KIND:-linked}"
-export CAPY_DEVICE_ROOT="${CAPY_DEVICE_ROOT:-$WORK_DIR}"
+HOST="${HOST:-0.0.0.0}"
+ACCOUNTS_FILE="${ACCOUNTS_FILE:-$DATA_DIR/account.json}"
+CAPY_DEVICE_KIND="${CAPY_DEVICE_KIND:-linked}"
+CAPY_DEVICE_ROOT="${CAPY_DEVICE_ROOT:-$WORK_DIR}"
+export HOST ACCOUNTS_FILE CAPY_DEVICE_KIND CAPY_DEVICE_ROOT
 
 log() { printf '[entry] %s\n' "$*"; }
 
 install_dock() {
   if [ -x "$HOME/.capy/bin/capy" ]; then
     log "dock CLI already installed"
-    return
+    return 0
   fi
+
   log "installing the Capy Dock CLI"
-  curl -fsSL https://downloads.capy.ai/stable/dock/install.sh | sh
+  if ! curl -fsSL https://downloads.capy.ai/stable/dock/install.sh | sh; then
+    log "dock install failed; the proxy will run but this container cannot be a device"
+    return 0
+  fi
 }
 
 start_dock() {
+  if [ ! -x "$HOME/.capy/bin/capy" ]; then
+    return 0
+  fi
+
   # `capy dock` refuses a first run without an interactive terminal, so give it a pty with script(1).
   # Its output stays in the service log for the person to approve at capy.ai/settings/devices.
   log "starting capy dock --dir $WORK_DIR (pairs on first run)"
@@ -57,12 +71,14 @@ fi
 
 if [ -z "${CAPY_DEVICE_ID:-}" ]; then
   log "waiting for pairing: approve the code printed above at https://capy.ai/settings/devices"
-  for _ in $(seq 1 120); do
+  attempt=0
+  while [ "$attempt" -lt 60 ]; do
     CAPY_DEVICE_ID="$(discover_device_id)"
     if [ -n "$CAPY_DEVICE_ID" ]; then
       printf '%s\n' "$CAPY_DEVICE_ID" > "$ID_FILE"
       break
     fi
+    attempt=$((attempt + 1))
     sleep 10
   done
 fi
