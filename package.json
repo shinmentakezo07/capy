@@ -1,0 +1,22 @@
+{
+  "name": "capybara",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Fastify proxy that exposes an OpenAI-compatible API backed by Capy threads",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "dev": "node --env-file-if-exists=.env --watch src/server.js",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "fastify": "^5.2.0"
+  },
+  "devDependencies": {
+    "openai": "^7.71.0"
+  }
+}

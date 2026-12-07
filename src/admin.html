@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>capybara · accounts</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0f1115;
+        --panel: #171a21;
+        --panel-2: #1e222b;
+        --line: #2a2f3a;
+        --text: #e6e9ef;
+        --muted: #9aa3b2;
+        --accent: #7fd1a6;
+        --danger: #ef7b7b;
+        --radius: 10px;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        padding: 32px 24px 64px;
+        background: var(--bg);
+        color: var(--text);
+        font: 14px/1.5 ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+
+      .wrap { max-width: 1120px; margin: 0 auto; }
+
+      header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+      h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+      header p { margin: 0; color: var(--muted); }
+
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 18px;
+        margin-bottom: 20px;
+      }
+
+      h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 14px; }
+
+      .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+      .grid .span-2 { grid-column: span 2; }
+      .grid .full { grid-column: 1 / -1; }
+
+      label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+
+      input, select {
+        width: 100%;
+        padding: 8px 10px;
+        background: var(--panel-2);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        color: var(--text);
+        font: inherit;
+      }
+
+      input:focus, select:focus { outline: 2px solid #2f4d40; border-color: #3a5a4b; }
+
+      button, a.button {
+        font: inherit;
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: var(--panel-2);
+        color: var(--text);
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+      }
+
+      button:hover, a.button:hover { border-color: #3a4453; }
+      button.primary { background: var(--accent); border-color: var(--accent); color: #0d1712; font-weight: 600; }
+      a.button.ghost { background: transparent; }
+      button.danger { color: var(--danger); }
+      button.small { padding: 4px 9px; font-size: 12px; }
+      button:disabled { opacity: 0.5; cursor: progress; }
+
+      .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+      .row.end { justify-content: flex-end; }
+
+      .steps { display: grid; grid-template-columns: 22px 1fr; gap: 10px 12px; align-items: start; }
+      .step-num {
+        width: 22px; height: 22px; border-radius: 50%;
+        border: 1px solid var(--line); background: var(--panel-2);
+        display: grid; place-items: center; font-size: 12px; color: var(--muted);
+      }
+      .step-body { min-width: 0; }
+
+      table { width: 100%; border-collapse: collapse; }
+      th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 500; }
+      tr:last-child td { border-bottom: none; }
+      td.actions { white-space: nowrap; text-align: right; }
+      .mono { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 12px; }
+      .muted { color: var(--muted); }
+      .default-dot { color: var(--accent); }
+      .empty { color: var(--muted); padding: 18px 8px; }
+
+      #status { min-height: 20px; font-size: 13px; color: var(--muted); margin-top: 8px; }
+      #status.error { color: var(--danger); }
+      #status.ok { color: var(--accent); }
+
+      .hint { color: var(--muted); font-size: 12px; margin: 10px 0 0; }
+      code { background: var(--panel-2); padding: 1px 5px; border-radius: 5px; font-size: 12px; }
+      .hidden { display: none; }
+
+      .pill {
+        display: inline-block; padding: 1px 8px; border-radius: 999px;
+        border: 1px solid var(--line); background: var(--panel-2); font-size: 11px; color: var(--muted);
+      }
+
+      @media (max-width: 760px) {
+        .grid { grid-template-columns: 1fr; }
+        .grid .span-2, .grid .full { grid-column: auto; }
+        td.actions { text-align: left; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>capybara accounts</h1>
+        <p>Connect Capy accounts, then route requests to them with <span class="mono">x-capy-account</span>.</p>
+      </header>
+
+      <section class="card">
+        <h2>Connect an account</h2>
+        <div class="steps">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <p class="hint" style="margin-top: 0">
+              Capy mints API keys in the app only — there is no public sign-in endpoint. Open the key page, create a key,
+              and paste it here. It acts as the account you were signed in as.
+            </p>
+            <a class="button ghost" href="https://capy.ai/settings/api" target="_blank" rel="noreferrer">
+              Open capy.ai/settings/api ↗
+            </a>
+          </div>
+
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <form id="connect-form" autocomplete="off">
+              <div class="grid">
+                <div class="span-2">
+                  <label for="apiKey">Capy API key</label>
+                  <input id="apiKey" name="apiKey" required placeholder="capy_…" spellcheck="false" />
+                </div>
+                <div class="row" style="align-items: flex-end">
+                  <button type="submit" class="primary">Verify &amp; fetch</button>
+                </div>
+              </div>
+            </form>
+            <p class="hint">
+              Verification calls <code>GET /projects</code>, <code>GET /models</code>, and <code>GET /usage/balance</code>
+              with that key.
+            </p>
+          </div>
+
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <div id="confirm" class="hidden">
+              <div class="grid">
+                <div>
+                  <label for="label">Label</label>
+                  <input id="label" name="label" placeholder="main" />
+                </div>
+                <div>
+                  <label for="owner">Owner</label>
+                  <input id="owner" name="owner" placeholder="delta@example.com" />
+                </div>
+                <div>
+                  <label for="organization">Organization</label>
+                  <input id="organization" name="organization" />
+                </div>
+                <div class="span-2">
+                  <label for="projectId">Project</label>
+                  <select id="projectId" name="projectId"></select>
+                </div>
+                <div>
+                  <label for="defaultModel">Default model</label>
+                  <input id="defaultModel" name="defaultModel" placeholder="catalog id" />
+                </div>
+                <div class="full row end">
+                  <span id="discovered" class="muted"></span>
+                  <button type="button" id="save" class="primary">Save account</button>
+                </div>
+              </div>
+            </div>
+            <p id="confirm-empty" class="hint">Nothing fetched yet.</p>
+          </div>
+        </div>
+        <div id="status"></div>
+      </section>
+
+      <section class="card">
+        <h2>Accounts</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Default</th>
+              <th>Label</th>
+              <th>Owner</th>
+              <th>Project</th>
+              <th>Key</th>
+              <th>Synced</th>
+              <th>Last used</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </section>
+    </div>
+
+    <script>
+      const rows = document.getElementById("rows");
+      const status = document.getElementById("status");
+      const confirmBox = document.getElementById("confirm");
+      const confirmEmpty = document.getElementById("confirm-empty");
+      const saveButton = document.getElementById("save");
+      const discoveredLabel = document.getElementById("discovered");
+
+      let pending = null;
+
+      const setStatus = (text, kind = "") => {
+        status.textContent = text;
+        status.className = kind;
+      };
+
+      const call = async (method, path, body) => {
+        const response = await fetch(path, {
+          method,
+          headers: body ? { "content-type": "application/json" } : undefined,
+          body: body ? JSON.stringify(body) : undefined,
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data?.error?.message ?? response.status + " " + response.statusText);
+        return data;
+      };
+
+      const cell = (text, className = "") => {
+        const td = document.createElement("td");
+        td.textContent = text ?? "—";
+        if (className) td.className = className;
+        return td;
+      };
+
+      const pill = (text) => {
+        const span = document.createElement("span");
+        span.className = "pill";
+        span.style.marginLeft = "6px";
+        span.textContent = text;
+        return span;
+      };
+
+      async function load() {
+        try {
+          const data = await call("GET", "/admin/api/accounts");
+          render(data.accounts ?? []);
+        } catch (error) {
+          setStatus(error.message, "error");
+        }
+      }
+
+      function projectLabel(account) {
+        if (!account.projectId) return "no project";
+        const match = (account.projects ?? []).find((project) => project.id === account.projectId);
+        return match ? match.name ?? match.code ?? match.id : account.projectId;
+      }
+
+      function render(accounts) {
+        rows.replaceChildren();
+
+        if (accounts.length === 0) {
+          const tr = document.createElement("tr");
+          const td = document.createElement("td");
+          td.colSpan = 8;
+          td.className = "empty";
+          td.textContent = "No accounts yet. Connect one above.";
+          tr.append(td);
+          rows.append(tr);
+          return;
+        }
+
+        for (const account of accounts) {
+          const tr = document.createElement("tr");
+
+          const defaultCell = document.createElement("td");
+          const star = document.createElement("button");
+          star.className = "small" + (account.isDefault ? " default-dot" : "");
+          star.textContent = account.isDefault ? "●" : "○";
+          star.title = account.isDefault ? "Default account" : "Make default";
+          star.disabled = account.isDefault;
+          star.addEventListener("click", async () => {
+            await call("POST", "/admin/api/accounts/" + account.id + "/default");
+            setStatus(account.label + " is now the default account.", "ok");
+            load();
+          });
+          defaultCell.append(star);
+          tr.append(defaultCell);
+
+          tr.append(cell(account.label));
+          tr.append(cell(account.owner));
+
+          const project = document.createElement("td");
+          project.textContent = projectLabel(account);
+          if (account.modelsCount != null) project.append(pill(account.modelsCount + " models"));
+          if (account.balance) {
+            project.append(
+              pill(
+                account.balance.unlimited
+                  ? "unlimited"
+                  : "$" + Number(account.balance.remainingDollars ?? 0).toFixed(2),
+              ),
+            );
+          }
+          tr.append(project);
+
+          tr.append(cell(account.keyHint, "mono muted"));
+          tr.append(cell(account.syncedAt ? new Date(account.syncedAt).toLocaleString() : "never", "muted"));
+          tr.append(cell(account.lastUsedAt ? new Date(account.lastUsedAt).toLocaleString() : "never", "muted"));
+
+          const actions = document.createElement("td");
+          actions.className = "actions";
+
+          const test = document.createElement("button");
+          test.className = "small";
+          test.textContent = "Test";
+          test.addEventListener("click", async () => {
+            test.disabled = true;
+            setStatus("Testing " + account.label + "…");
+            try {
+              const result = await call("POST", "/admin/api/accounts/" + account.id + "/test");
+              setStatus(account.label + ": " + result.models + " models visible.", "ok");
+            } catch (error) {
+              setStatus(account.label + ": " + error.message, "error");
+            } finally {
+              test.disabled = false;
+            }
+          });
+
+          const refresh = document.createElement("button");
+          refresh.className = "small";
+          refresh.textContent = "Refresh";
+          refresh.addEventListener("click", async () => {
+            refresh.disabled = true;
+            try {
+              await call("POST", "/admin/api/accounts/" + account.id + "/refresh");
+              setStatus("Refreshed " + account.label + " from Capy.", "ok");
+              load();
+            } catch (error) {
+              setStatus(error.message, "error");
+            } finally {
+              refresh.disabled = false;
+            }
+          });
+
+          const remove = document.createElement("button");
+          remove.className = "small danger";
+          remove.textContent = "Delete";
+          remove.addEventListener("click", async () => {
+            if (!confirm('Delete account "' + account.label + '"?')) return;
+            await call("DELETE", "/admin/api/accounts/" + account.id);
+            setStatus("Deleted " + account.label + ".", "ok");
+            load();
+          });
+
+          actions.append(test, refresh, remove);
+          tr.append(actions);
+          rows.append(tr);
+        }
+      }
+
+      document.getElementById("connect-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const apiKey = document.getElementById("apiKey").value.trim();
+        if (!apiKey) return;
+
+        const button = event.target.querySelector("button[type=submit]");
+        button.disabled = true;
+        setStatus("Verifying key and fetching projects, models, and balance…");
+
+        try {
+          const data = await call("POST", "/admin/api/discover", { apiKey });
+          pending = { apiKey, discovered: data };
+
+          document.getElementById("label").value = data.suggestedLabel ?? "";
+          document.getElementById("defaultModel").value = data.defaultModel ?? "";
+
+          const select = document.getElementById("projectId");
+          select.replaceChildren();
+          for (const project of data.projects) {
+            const option = document.createElement("option");
+            option.value = project.id;
+            option.textContent = (project.name ?? project.id) + (project.code ? " (" + project.code + ")" : "");
+            select.append(option);
+          }
+          if (data.suggestedProjectId) select.value = data.suggestedProjectId;
+
+          const balanceText = data.balance
+            ? data.balance.unlimited
+              ? "unlimited balance"
+              : "$" + Number(data.balance.remainingDollars ?? 0).toFixed(2) + " left"
+            : "balance hidden for this key";
+
+          discoveredLabel.textContent =
+            data.projects.length + " project(s), " + data.modelsCount + " model(s), " + balanceText;
+
+          confirmBox.classList.remove("hidden");
+          confirmEmpty.classList.add("hidden");
+          setStatus("Key works. Pick the project and save the account.", "ok");
+        } catch (error) {
+          pending = null;
+          confirmBox.classList.add("hidden");
+          confirmEmpty.classList.remove("hidden");
+          setStatus(error.message, "error");
+        } finally {
+          button.disabled = false;
+        }
+      });
+
+      saveButton.addEventListener("click", async () => {
+        if (!pending) return;
+        saveButton.disabled = true;
+
+        try {
+          const account = await call("POST", "/admin/api/accounts", {
+            apiKey: pending.apiKey,
+            label: document.getElementById("label").value.trim(),
+            owner: document.getElementById("owner").value.trim(),
+            organization: document.getElementById("organization").value.trim(),
+            projectId: document.getElementById("projectId").value,
+            defaultModel: document.getElementById("defaultModel").value.trim(),
+          });
+
+          setStatus("Connected " + account.label + " (" + account.keyHint + ").", "ok");
+          document.getElementById("connect-form").reset();
+          confirmBox.classList.add("hidden");
+          confirmEmpty.classList.remove("hidden");
+          pending = null;
+          load();
+        } catch (error) {
+          setStatus(error.message, "error");
+        } finally {
+          saveButton.disabled = false;
+        }
+      });
+
+      load();
+    </script>
+  </body>
+</html>

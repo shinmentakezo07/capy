@@ -1,0 +1,8 @@
+node_modules
+.env
+account.json
+.capybara-secret
+test
+examples
+*.tmp.*
+*.log
