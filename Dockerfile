@@ -5,6 +5,9 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends bash ca-certificates curl git procps util-linux \
     && rm -rf /var/lib/apt/lists/*
 
+# Dock refuses to install as root: it runs commands with its user permissions.
+RUN useradd --create-home --uid 10001 --shell /bin/bash capy
+
 WORKDIR /app
 
 COPY package.json package-lock.json ./

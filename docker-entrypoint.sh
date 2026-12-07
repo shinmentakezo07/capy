@@ -27,6 +27,14 @@ export HOST ACCOUNTS_FILE CAPY_DEVICE_KIND CAPY_DEVICE_ROOT
 
 log() { printf '[entry] %s\n' "$*"; }
 
+# The image starts as root only to own the volume; dock must run as a normal user.
+if [ "$(id -u)" = "0" ]; then
+  mkdir -p "$DATA_DIR" "$WORK_DIR"
+  chown -R capy:capy "$DATA_DIR" 2>/dev/null || true
+  log "dropping to user capy"
+  exec setpriv --reuid=capy --regid=capy --init-groups /bin/sh "$0" "$@"
+fi
+
 install_dock() {
   if [ -x "$HOME/.capy/bin/capy" ]; then
     log "dock CLI already installed"
